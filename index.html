@@ -53,7 +53,7 @@ img { display: block; max-width: 100%; }
 .topbar a { color: #e2eee6; text-decoration: none; padding-block: 11px; }
 .topbar a:hover { text-decoration: underline; }
 .hero { min-height: 343px; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(255px, .65fr); align-items: center; gap: clamp(20px, 5vw, 80px); padding: 31px 0 35px; }
-.hero h1 { font-size: clamp(46px, 6vw, 86px); line-height: .98; letter-spacing: -.06em; text-wrap: balance; overflow-wrap: anywhere; }
+.hero h1 { font-size: clamp(46px, 6vw, 86px); line-height: .98; letter-spacing: -.06em; text-wrap: balance; overflow-wrap: break-word; }
 .hero p { margin-top: 17px; max-width: 47ch; color: #d6e6dc; }
 .hero .begin { margin-top: 20px; display: inline-flex; min-height: 42px; align-items: center; border: 1px solid #b4cdbd; padding: 8px 13px; border-radius: 4px; color: #f5faef; text-decoration: none; }
 .hero .begin:hover { background: #315144; }
@@ -139,7 +139,9 @@ details[open] > summary .disclosure { transform: rotate(45deg); margin-top: -7px
 #search-status { color: var(--muted); margin-bottom: 9px; font-size: 13px; }
 #directory-empty { color: var(--muted); padding: 9px 0; }
 .profile-dialog {
-  width: min(820px, calc(100% - 30px)); max-height: calc(100dvh - 26px);
+  position: fixed; inset: 0; margin: auto;
+  width: min(820px, calc(100% - 30px)); height: fit-content;
+  max-height: calc(100vh - 26px); max-height: calc(100dvh - 26px);
   border: 1px solid var(--rule); border-radius: 7px; padding: 0; background: var(--light); color: var(--ink);
   overscroll-behavior: contain;
 }
@@ -189,7 +191,10 @@ details[open] > summary .disclosure { transform: rotate(45deg); margin-top: -7px
 @media (max-width: 490px) {
   .topbar nav { gap: 7px; }
   .brand-mark { width: 27px; height: 27px; background-size: 1px 12px, 6px 8px, 6px 8px, 7px 8px, 7px 8px; }
-  .hero { grid-template-columns: minmax(0, 1fr) 105px; gap: 13px; }
+  .hero { grid-template-columns: minmax(0, 1fr) 105px; gap: 11px 13px; }
+  .hero-copy { display: contents; }
+  .hero h1 { grid-column: 1 / -1; }
+  .hero p { margin-top: 0; }
   .cover-image { aspect-ratio: .86; }
   .cover-frame::before { inset: -5px 6px 7px -5px; }
   .profile-columns.has-photo { grid-template-columns: minmax(0, 1fr); }
@@ -209,10 +214,12 @@ details[open] > summary .disclosure { transform: rotate(45deg); margin-top: -7px
     <nav aria-label="Разделы сайта"><a href="#tree">Дерево</a><a href="#people">Указатель</a></nav>
   </div></div>
   <div class="shell hero">
-    <div>
+    <div class="hero-copy">
       <h1 id="album-title">Генеалогическое дерево Устины</h1>
-      <p>Раскройте семейные ветви и познакомьтесь с теми, из чьих историй сложилась наша семья.</p>
-      <a class="begin" href="#tree">Открыть дерево</a>
+      <div>
+        <p>Раскройте семейные ветви и познакомьтесь с теми, из чьих историй сложилась наша семья.</p>
+        <a class="begin" href="#tree">Открыть дерево</a>
+      </div>
     </div>
     <figure class="cover-photo"><div class="cover-frame"></div><figcaption></figcaption></figure>
   </div>
