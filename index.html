@@ -54,7 +54,6 @@ img { display: block; max-width: 100%; }
 .topbar a:hover { text-decoration: underline; }
 .hero { min-height: 343px; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(255px, .65fr); align-items: center; gap: clamp(20px, 5vw, 80px); padding: 31px 0 35px; }
 .hero h1 { font-size: clamp(46px, 6vw, 86px); line-height: .98; letter-spacing: -.06em; text-wrap: balance; overflow-wrap: break-word; }
-.hero p { margin-top: 17px; max-width: 47ch; color: #d6e6dc; }
 .hero .begin { margin-top: 20px; display: inline-flex; min-height: 42px; align-items: center; border: 1px solid #b4cdbd; padding: 8px 13px; border-radius: 4px; color: #f5faef; text-decoration: none; }
 .hero .begin:hover { background: #315144; }
 .cover-photo { width: min(100%, 335px); justify-self: end; }
@@ -76,8 +75,24 @@ img { display: block; max-width: 100%; }
 }
 .chart-filters button:hover, .plain-button:hover { background: #e8eee5; }
 .chart-filters button[aria-pressed="true"] { background: var(--forest); color: #f7faf3; border-color: var(--forest); }
+.fan-stage { position: relative; }
 .fan-wrap { max-width: 875px; margin: 7px auto 0; padding-inline: 12px; overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-color: #8fa899 transparent; }
 .fan-surface { position: relative; min-width: 620px; }
+.fan-stage.is-loading .fan-wrap { overflow: hidden; }
+.fan-stage.is-loading .fan-surface { visibility: hidden; }
+.fan-stage.is-loading ~ .fan-status { visibility: hidden; }
+.fan-surface.is-revealed { animation: fan-reveal .78s cubic-bezier(.2, .68, .24, 1) backwards; }
+@keyframes fan-reveal {
+  from { clip-path: circle(0 at 50% var(--fan-center-y)); opacity: .35; }
+  to { clip-path: circle(var(--fan-reveal-radius) at 50% var(--fan-center-y)); opacity: 1; }
+}
+.fan-loader { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 15px; text-align: center; color: var(--muted); font-size: 14px; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .18s ease, visibility 0s .18s; }
+.fan-stage.is-loading .fan-loader { opacity: 1; visibility: visible; transition: none; }
+.fan-loader-mark { position: relative; width: 92px; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #ad8052 0 4px, #eaf0e7 5px 21px, transparent 22px); }
+.fan-loader-mark::before, .fan-loader-mark::after { content: ""; position: absolute; inset: 0; border: 1.5px solid var(--rule); border-top-color: var(--forest); border-radius: 50%; }
+.fan-loader-mark::after { inset: 13px; border-top-color: #bd8c5e; }
+.fan-stage.is-loading .fan-loader-mark::before { animation: media-spin 1.25s linear infinite; }
+.fan-stage.is-loading .fan-loader-mark::after { animation: media-spin 1.65s linear infinite reverse; }
 .fan-base { display: block; width: 100%; aspect-ratio: 2 / 1.06; }
 .fan-base.has-siblings { aspect-ratio: 2 / 1.24; }
 .fan-outline { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -85,11 +100,13 @@ img { display: block; max-width: 100%; }
 .media-loading::before { content: ""; flex: 0 0 auto; width: 13px; height: 13px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: media-spin .8s linear infinite; }
 .media-loading.is-error::before { content: none; }
 @keyframes media-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .media-loading::before { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .fan-stage.is-loading .fan-loader-mark::before, .fan-stage.is-loading .fan-loader-mark::after,
+  .fan-surface.is-revealed, .media-loading::before { animation: none; }
+  .fan-loader { transition: none; }
+}
 .cover-image .media-loading { height: 100%; color: #e2eee6; }
-.fan-caption { padding: 3px 13px 15px; display: flex; justify-content: center; gap: 6px 16px; flex-wrap: wrap; color: var(--muted); font-size: 13px; text-align: center; }
-.fan-status { min-height: 1.5em; color: var(--ink); font-weight: 650; }
-.fan-scroll-hint { display: none; padding: 0 13px 11px; color: var(--muted); font-size: 13px; text-align: center; }
+.fan-status { min-height: 34px; padding: 5px 13px 9px; color: var(--ink); font-size: 13px; font-weight: 650; text-align: center; }
 .branches { padding-bottom: 27px; }
 .branches h2 { font-size: clamp(29px, 3.4vw, 42px); }
 .root-family { display: flex; justify-content: center; gap: 9px; flex-wrap: wrap; margin: 16px auto 0; }
@@ -146,7 +163,7 @@ details[open] > summary .disclosure { transform: rotate(45deg); margin-top: -7px
 .people-list li { min-width: 0; content-visibility: auto; contain-intrinsic-size: auto 62px; }
 #search-status { color: var(--muted); margin-bottom: 9px; font-size: 13px; }
 #directory-empty { color: var(--muted); padding: 9px 0; }
-.profile-dialog {
+.profile-dialog, .original-dialog {
   position: fixed; inset: 0; margin: auto;
   width: min(820px, calc(100% - 30px)); height: fit-content;
   max-height: calc(100vh - 26px); max-height: calc(100dvh - 26px);
@@ -154,6 +171,13 @@ details[open] > summary .disclosure { transform: rotate(45deg); margin-top: -7px
   overscroll-behavior: contain;
 }
 .profile-dialog::backdrop { background: #0a231e93; }
+.original-dialog { width: min(980px, calc(100% - 30px)); }
+.original-dialog::backdrop { background: #0a231ec9; }
+.original-dialog h2 { font-size: clamp(18px, 4vw, 26px); overflow-wrap: anywhere; }
+.original-dialog .plain-button { flex: 0 0 auto; }
+.original-body { display: grid; justify-items: center; background: var(--forest-deep); }
+.original-body img { width: auto; height: auto; max-height: calc(100vh - 104px); max-height: calc(100dvh - 104px); object-fit: contain; }
+.original-body .media-loading { min-height: 160px; color: var(--light); }
 .dialog-bar { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--rule); background: var(--light); padding: 8px 15px; }
 .profile-history { display: flex; align-items: center; gap: 6px; }
 .profile-history .plain-button:disabled { color: #6a7a72; opacity: .52; cursor: default; background: var(--light); }
@@ -166,6 +190,10 @@ details[open] > summary .disclosure { transform: rotate(45deg); margin-top: -7px
 .profile-columns figure { background: #e8ede3; border: 1px solid var(--rule); }
 .profile-columns .media-loading { min-height: 140px; }
 .profile-columns img { width: 100%; height: auto; max-height: min(470px, 60vh); object-fit: contain; }
+.photo-open { display: block; width: 100%; padding: 0; border: 0; background: transparent; color: var(--forest); }
+.photo-open img { cursor: zoom-in; }
+.photo-open span { display: grid; place-items: center; min-height: 42px; padding: 8px; font-size: 13px; font-weight: 650; }
+.photo-open:hover span { background: var(--mint); }
 .profile-columns figcaption { padding: 7px 9px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
 .facts { margin: 0; }
 .facts > div { padding: 7px 0; border-top: 1px solid var(--rule); }
@@ -184,7 +212,6 @@ details[open] > summary .disclosure { transform: rotate(45deg); margin-top: -7px
   .topbar nav { font-size: 13px; }
   .hero { min-height: 0; padding-block: 24px 19px; grid-template-columns: minmax(0, 1fr) minmax(100px, .66fr); gap: 16px; }
   .hero h1 { font-size: clamp(31px, 6vw, 52px); }
-  .hero p { margin-top: 11px; font-size: 13px; }
   .hero .begin { margin-top: 11px; font-size: 13px; }
   .cover-photo figcaption { font-size: 12px; overflow-wrap: anywhere; }
   .chart-area, .directory { padding-top: 25px; }
@@ -194,16 +221,12 @@ details[open] > summary .disclosure { transform: rotate(45deg); margin-top: -7px
   .root-stem::after { left: 21px; }
   .directory-search { width: 100%; }
 }
-@media (max-width: 680px) {
-  .fan-scroll-hint { display: block; }
-}
 @media (max-width: 490px) {
   .topbar nav { gap: 7px; }
   .brand-mark { width: 27px; height: 27px; background-size: 1px 12px, 6px 8px, 6px 8px, 7px 8px, 7px 8px; }
   .hero { grid-template-columns: minmax(0, 1fr) 105px; gap: 11px 13px; }
   .hero-copy { display: contents; }
   .hero h1 { grid-column: 1 / -1; }
-  .hero p { margin-top: 0; }
   .cover-image { aspect-ratio: .86; }
   .cover-frame::before { inset: -5px 6px 7px -5px; }
   .profile-columns.has-photo { grid-template-columns: minmax(0, 1fr); }
@@ -226,7 +249,6 @@ details[open] > summary .disclosure { transform: rotate(45deg); margin-top: -7px
     <div class="hero-copy">
       <h1 id="album-title">Генеалогическое дерево Устины</h1>
       <div>
-        <p>Раскройте семейные ветви и познакомьтесь с теми, из чьих историй сложилась наша семья.</p>
         <a class="begin" href="#tree">Открыть дерево</a>
       </div>
     </div>
@@ -237,25 +259,26 @@ details[open] > summary .disclosure { transform: rotate(45deg); margin-top: -7px
   <section class="shell chart-area" id="tree" aria-labelledby="tree-heading">
     <div class="section-head"><div>
       <h2 id="tree-heading">Круг предков</h2>
-      <p>Каждое кольцо — поколение. Чем дальше от центра, тем старше поколение.</p>
     </div><a href="#branches">Перейти к ветвям</a></div>
     <div class="chart-panel">
       <div class="chart-filters" role="group" aria-label="Ветви на схеме">
         <button type="button" data-fan-side="all" aria-pressed="true">Всё дерево</button>
       </div>
-      <div class="fan-wrap" role="region" aria-label="Прокручиваемая схема предков" tabindex="0">
-        <div class="fan-surface"><canvas class="fan-base" aria-hidden="true"></canvas><canvas class="fan-outline" aria-hidden="true"></canvas></div>
+      <div class="fan-stage is-loading">
+        <div class="fan-wrap" role="region" aria-label="Прокручиваемая схема предков" aria-busy="true" tabindex="0">
+          <div class="fan-surface"><canvas class="fan-base" aria-hidden="true"></canvas><canvas class="fan-outline" aria-hidden="true"></canvas></div>
+        </div>
+        <div class="fan-loader" id="fan-loading" role="status">
+          <span class="fan-loader-mark" aria-hidden="true"></span>
+          <span>Загружаем круг предков…</span>
+        </div>
       </div>
-      <p class="fan-scroll-hint">Проведите по схеме вбок, чтобы увидеть края веера.</p>
-      <p class="media-loading" id="fan-loading" role="status">Загружаем круг предков…</p>
-      <div class="fan-caption"><span class="fan-status">Нажмите на сектор, чтобы открыть карточку.</span>
-        <span>Братья и сёстры предков показаны в раскрывающихся ветвях.</span></div>
+      <div class="fan-status"></div>
     </div>
   </section>
   <section id="branches" class="shell branches" aria-labelledby="branches-heading">
     <div class="section-head"><div>
       <h2 id="branches-heading">Семейные ветви</h2>
-      <p>Раскрывайте родителей и братьев или сестёр у каждого родственника.</p>
     </div><div id="fold-controls">
       <button type="button" class="plain-button" data-fold="expand">Развернуть всё</button>
       <button type="button" class="plain-button" data-fold="reset">Свернуть дальние связи</button>
@@ -288,7 +311,14 @@ details[open] > summary .disclosure { transform: rotate(45deg); margin-top: -7px
   </form>
   <div class="profile-body"></div>
 </dialog>
-<script type="application/json" id="family-data">{"title":"Генеалогическое дерево Устины","rootId":"ustina","people":[{"id":"ustina","name":"Пьянкова Устина Александровна","photo":true,"caption":"","years":"","maiden":"","facts":[["День рождения","6 ноября 2018"],["Откуда родом","Москва"],["Где учился или училась","Гимназия № 44"]],"parents":[{"id":"pmwuo222y49d4vbscr","role":"mother"},{"id":"pmwuo243mf9bbe12wi","role":"father"}],"siblings":[{"id":"pmwuo265p04gk9co8o","role":"brother"}]},{"id":"pmwuo222y49d4vbscr","name":"Пьянкова Ольга Сергеевна","photo":true,"caption":"","years":"","maiden":"Балясникова","facts":[["День рождения","23 ноября 1990"],["Девичья фамилия","Балясникова"],["Откуда родом","Пенза"],["Где учился или училась","РГУФКСМиТ (ГЦОЛИФК)"],["Кем работал или работала","Учитель физической культуры в школе № 1524, тренер по художественной гимнастике"]],"parents":[{"id":"pmwuo2jixd2t1h7i5q","role":"mother"},{"id":"pmwuo2kuun3ouxzys2","role":"father"}],"siblings":[{"id":"pmwuo7fiu7ne7ies63","role":"brother"}]},{"id":"pmwuo243mf9bbe12wi","name":"Пьянков Александр Сергеевич","photo":true,"caption":"","years":"","maiden":"","facts":[["День рождения","2 января 1992"],["Откуда родом","Москва"],["Где учился или училась","«Самбо-70», МосУ МВД РФ"],["Кем работал или работала","Полицейский и программист"]],"parents":[{"id":"pmwuo2dxwdp6ccn6zq","role":"mother"},{"id":"pmwuo2ezmxn80mo6cu","role":"father"}],"siblings":[{"id":"pmwuo7ukej6yuv8h4l","role":"brother"}]},{"id":"pmwuo265p04gk9co8o","name":"Пьянков Максим Александрович","photo":true,"caption":"","years":"","maiden":"","facts":[["День рождения","28 ноября 2016"],["Откуда родом","Москва"],["Где учился или училась","Гимназия № 44"]],"parents":[],"siblings":[]},{"id":"pmwuo2dxwdp6ccn6zq","name":"Пьянкова Наталья Александровна","photo":true,"caption":"","years":"","maiden":"Горбачева","facts":[["День рождения","9 ноября 1962"],["Девичья фамилия","Горбачева"],["Откуда родом","Москва"]],"parents":[{"id":"pmwuo3tzqlsrzrftwp","role":"mother"},{"id":"pmwuo3uss26dvekboz","role":"father"}],"siblings":[]},{"id":"pmwuo2ezmxn80mo6cu","name":"Пьянков Сергей Павлович","photo":true,"caption":"","years":"","maiden":"","facts":[["День рождения","17 февраля 1962"],["Откуда родом","Воткинск"]],"parents":[{"id":"pmwuo3yypmj5omyvaf","role":"father"}],"siblings":[{"id":"pmwuo2pcnpvikjqyt5","role":"sister"}]},{"id":"pmwuo2jixd2t1h7i5q","name":"Балясникова Ольга Зиновьевна","photo":true,"caption":"","years":"","maiden":"Дишкант","facts":[["День рождения","24 июня 1966"],["Девичья фамилия","Дишкант"],["Откуда родом","Пенза"],["Где учился или училась","КГУФКСТ"],["Кем работал или работала","Тренер по художественной гимнастике"]],"parents":[{"id":"pmwuo3n9hdrm19078c","role":"mother"},{"id":"pmwuo3o5sziiqk9nlw","role":"father"}],"siblings":[{"id":"pmwuo2vcvdsuvveb5u","role":"brother"}]},{"id":"pmwuo2kuun3ouxzys2","name":"Балясников Сергей Алексеевич","photo":true,"caption":"","years":"","maiden":"","facts":[["День рождения","23 января 1967"],["Откуда родом","Алатырь"],["Где учился или училась","ПАИ им. Хрулева"],["Кем работал или работала","Начальник отдела по труду и зарплате ИК-7"]],"parents":[{"id":"pmwuo3fmpwotzxv6e4","role":"mother"},{"id":"pmwuo3gq22smo7hlak","role":"father"}],"siblings":[{"id":"pmwuo33qiab3v0mwd4","role":"brother"}]},{"id":"pmwuo2pcnpvikjqyt5","name":"Светлана","photo":false,"caption":"","years":"","maiden":"","facts":[],"parents":[],"siblings":[]},{"id":"pmwuo2vcvdsuvveb5u","name":"Дишкант Игорь Зиновьевич","photo":false,"caption":"","years":"","maiden":"","facts":[["День рождения","31 июля 1968"],["Откуда родом","Тернополь"]],"parents":[],"siblings":[]},{"id":"pmwuo33qiab3v0mwd4","name":"Макаров Александр Юрьевич","photo":false,"caption":"","years":"","maiden":"","facts":[["День рождения","21 июля 1976"],["Откуда родом","Алатырь"]],"parents":[],"siblings":[]},{"id":"pmwuo3fmpwotzxv6e4","name":"Балясникова Тамара Николаевна","photo":true,"caption":"","years":"29 июля 1986","maiden":"Потапова","facts":[["День рождения","23 сентября 1941"],["Дата смерти","29 июля 1986"],["Девичья фамилия","Потапова"],["Откуда родом","Нижний Тагил"],["Кем работал или работала","Регулировщица завода «Электроприбор» (Алатырь)"]],"parents":[{"id":"pmx22wyj36g4oqlbj9","role":"father"},{"id":"pmx236csehilobu3ti","role":"mother"}],"siblings":[]},{"id":"pmwuo3gq22smo7hlak","name":"Балясников Алексей Михайлович","photo":true,"caption":"","years":"7 декабря 1997","maiden":"","facts":[["День рождения","17 октября 1937"],["Дата смерти","7 декабря 1997"],["Откуда родом","п. Юность, Алатырский район"],["Где учился или училась","Лесной техникум (Алатырь), Московский энергетический институт (заочно)"],["Кем работал или работала","Начальник цеха «Электроприбора» (Алатырь). Нестандартное оборудование на АвтоВАЗе (Тольятти). Начальник конструкторского бюро завода климатических машин (Краматорск)."]],"parents":[],"siblings":[]},{"id":"pmwuo3n9hdrm19078c","name":"Дишкант Инна Анатольевна","photo":true,"caption":"","years":"","maiden":"Беденина","facts":[["День рождения","2 августа 1940"],["Девичья фамилия","Беденина"],["Откуда родом","Алма-Ата"],["Где учился или училась","СамГМУ"],["Кем работал или работала","Врач-педиатр, врач-нарколог"]],"parents":[{"id":"pmwuzjt6rztl35k1q0","role":"mother"},{"id":"pmwuzkmml1lkxqtvfq","role":"father"}],"siblings":[{"id":"pmwuobbtm2db52nrk6","role":"brother"}]},{"id":"pmwuo3o5sziiqk9nlw","name":"Дишкант Зиновий Григорьевич","photo":true,"caption":"","years":"27 сентября 1989","maiden":"","facts":[["День рождения","8 апреля 1940"],["Дата смерти","27 сентября 1989"]],"parents":[],"siblings":[]},{"id":"pmwuo3tzqlsrzrftwp","name":"Горбачева Татьяна Никитична","photo":true,"caption":"","years":"","maiden":"","facts":[["День рождения","26 ноября 1925"],["Кем работал или работала","Была в числе тех, кто работал над ракетой Гагарина"]],"parents":[{"id":"pmx1y9t7u6r0uwap23","role":"mother"},{"id":"pmx1yi5jun5wobx79a","role":"father"}],"siblings":[{"id":"pmx1yhh85qfocgbu4z","role":"sister"},{"id":"pmx1yhhlkka593dncl","role":"sister"}]},{"id":"pmwuo3uss26dvekboz","name":"Горбачев Александр Михайлович","photo":true,"caption":"","years":"","maiden":"","facts":[["День рождения","25 февраля 1922"],["Где учился или училась","ВГИК"],["Кем работал или работала","Художник «Союзмультфильма». Среди работ — «Как один мужик двух генералов прокормил» (сохранились исходники), «Крокодил Гена».\nhttps://www.animator.ru/db/?p=show_person&pid=1182"]],"parents":[],"siblings":[]},{"id":"pmwuo3yypmj5omyvaf","name":"Пьянков Павел","photo":false,"caption":"","years":"","maiden":"","facts":[],"parents":[],"siblings":[]},{"id":"pmwuo7fiu7ne7ies63","name":"Балясников Михаил Сергеевич","photo":true,"caption":"","years":"","maiden":"","facts":[["День рождения","31 марта 1993"],["Откуда родом","Пенза"],["Где учился или училась","РГУФКСМиТ (ГЦОЛИФК)"]],"parents":[],"siblings":[]},{"id":"pmwuo7ukej6yuv8h4l","name":"Егорин Сергей Олегович","photo":false,"caption":"","years":"","maiden":"","facts":[["День рождения","27 марта 1979"],["Откуда родом","Москва"]],"parents":[],"siblings":[]},{"id":"pmwuobbtm2db52nrk6","name":"Беденин Борис Анатольевич","photo":true,"caption":"","years":"","maiden":"","facts":[["День рождения","9 июля 1950"]],"parents":[],"siblings":[]},{"id":"pmwuzjt6rztl35k1q0","name":"Беденина Нина Павловна","photo":true,"caption":"","years":"","maiden":"Мартынова","facts":[["День рождения","26 января 1916"],["Девичья фамилия","Мартынова"]],"parents":[{"id":"pmx0ofa9oz0pqlyv6j","role":"mother"}],"siblings":[{"id":"pmx0oj2ltctuaou8d3","role":"brother"},{"id":"pmx0oj9ajfvgiy10h3","role":"brother"},{"id":"pmx0ojbuf2gntf3s3n","role":"brother"}]},{"id":"pmwuzkmml1lkxqtvfq","name":"Беденин Анатолий Михайлович","photo":true,"caption":"","years":"","maiden":"","facts":[["Откуда родом","Алма-Ата"]],"parents":[],"siblings":[]},{"id":"pmx0ofa9oz0pqlyv6j","name":"Мартынова Клавдия Ивановна","photo":true,"caption":"","years":"11 февраля 1978","maiden":"","facts":[["День рождения","18 ноября 1897"],["Дата смерти","11 февраля 1978"],["Кем работал или работала","Учитель начальных классов в женской гимназии"]],"parents":[],"siblings":[]},{"id":"pmx0oj2ltctuaou8d3","name":"Мартынов Борис Павлович","photo":true,"caption":"","years":"","maiden":"","facts":[],"parents":[],"siblings":[]},{"id":"pmx0oj9ajfvgiy10h3","name":"Мартынов Анатолий Павлович","photo":false,"caption":"","years":"","maiden":"","facts":[["Кем работал или работала","Водитель первого пензенского троллейбуса"]],"parents":[],"siblings":[]},{"id":"pmx0ojbuf2gntf3s3n","name":"Мартынов Евгений Павлович","photo":true,"caption":"","years":"","maiden":"","facts":[["Откуда родом","Нижний Ломов"]],"parents":[],"siblings":[]},{"id":"pmx1y9t7u6r0uwap23","name":"Горбачева Маруся","photo":true,"caption":"","years":"","maiden":"","facts":[],"parents":[{"id":"pmx1yd716qh7ix44v2","role":"mother"}],"siblings":[]},{"id":"pmx1yd716qh7ix44v2","name":"Александра","photo":true,"caption":"","years":"","maiden":"","facts":[],"parents":[],"siblings":[]},{"id":"pmx1yhh85qfocgbu4z","name":"Ира","photo":true,"caption":"","years":"","maiden":"","facts":[],"parents":[],"siblings":[]},{"id":"pmx1yhhlkka593dncl","name":"Люда","photo":true,"caption":"","years":"","maiden":"","facts":[],"parents":[],"siblings":[]},{"id":"pmx1yi5jun5wobx79a","name":"Горбачев Никита","photo":true,"caption":"","years":"","maiden":"","facts":[],"parents":[],"siblings":[]},{"id":"pmx22wyj36g4oqlbj9","name":"Потапов Николай Иванович","photo":true,"caption":"","years":"","maiden":"","facts":[["Кем работал или работала","Первый сварщик в Алатыре"]],"parents":[],"siblings":[]},{"id":"pmx236csehilobu3ti","name":"Ерилина Любовь Васильевна","photo":true,"caption":"","years":"","maiden":"","facts":[["Кем работал или работала","Алатырский паровозоремонтный завод"]],"parents":[],"siblings":[]}],"photoBundle":"./family-photos.js?v=aa46da57c8a60c1f"}</script>
+<dialog class="original-dialog" aria-labelledby="original-name">
+  <form method="dialog" class="dialog-bar">
+    <h2 id="original-name"></h2>
+    <button type="submit" class="plain-button" autofocus>Закрыть</button>
+  </form>
+  <div class="original-body"></div>
+</dialog>
+<script type="application/json" id="family-data">{"title":"Генеалогическое дерево Устины","rootId":"ustina","people":[{"id":"ustina","name":"Пьянкова Устина Александровна","photo":true,"caption":"","years":"","maiden":"","facts":[["День рождения","6 ноября 2018"],["Откуда родом","Москва"],["Где учился или училась","Гимназия № 44"]],"parents":[{"id":"pmwuo222y49d4vbscr","role":"mother"},{"id":"pmwuo243mf9bbe12wi","role":"father"}],"siblings":[{"id":"pmwuo265p04gk9co8o","role":"brother"}]},{"id":"pmwuo222y49d4vbscr","name":"Пьянкова Ольга Сергеевна","photo":true,"caption":"","years":"","maiden":"Балясникова","facts":[["День рождения","23 ноября 1990"],["Девичья фамилия","Балясникова"],["Откуда родом","Пенза"],["Где учился или училась","РГУФКСМиТ (ГЦОЛИФК)"],["Кем работал или работала","Учитель физической культуры в школе № 1524, тренер по художественной гимнастике"]],"parents":[{"id":"pmwuo2jixd2t1h7i5q","role":"mother"},{"id":"pmwuo2kuun3ouxzys2","role":"father"}],"siblings":[{"id":"pmwuo7fiu7ne7ies63","role":"brother"}]},{"id":"pmwuo243mf9bbe12wi","name":"Пьянков Александр Сергеевич","photo":true,"caption":"","years":"","maiden":"","facts":[["День рождения","2 января 1992"],["Откуда родом","Москва"],["Где учился или училась","«Самбо-70», МосУ МВД РФ"],["Кем работал или работала","Полицейский и программист"]],"parents":[{"id":"pmwuo2dxwdp6ccn6zq","role":"mother"},{"id":"pmwuo2ezmxn80mo6cu","role":"father"}],"siblings":[{"id":"pmwuo7ukej6yuv8h4l","role":"brother"}]},{"id":"pmwuo265p04gk9co8o","name":"Пьянков Максим Александрович","photo":true,"caption":"","years":"","maiden":"","facts":[["День рождения","28 ноября 2016"],["Откуда родом","Москва"],["Где учился или училась","Гимназия № 44"]],"parents":[],"siblings":[]},{"id":"pmwuo2dxwdp6ccn6zq","name":"Пьянкова Наталья Александровна","photo":true,"caption":"","years":"","maiden":"Горбачева","facts":[["День рождения","9 ноября 1962"],["Девичья фамилия","Горбачева"],["Откуда родом","Москва"]],"parents":[{"id":"pmwuo3tzqlsrzrftwp","role":"mother"},{"id":"pmwuo3uss26dvekboz","role":"father"}],"siblings":[]},{"id":"pmwuo2ezmxn80mo6cu","name":"Пьянков Сергей Павлович","photo":true,"caption":"","years":"","maiden":"","facts":[["День рождения","17 февраля 1962"],["Откуда родом","Воткинск"]],"parents":[{"id":"pmwuo3yypmj5omyvaf","role":"father"}],"siblings":[{"id":"pmwuo2pcnpvikjqyt5","role":"sister"}]},{"id":"pmwuo2jixd2t1h7i5q","name":"Балясникова Ольга Зиновьевна","photo":true,"caption":"","years":"","maiden":"Дишкант","facts":[["День рождения","24 июня 1966"],["Девичья фамилия","Дишкант"],["Откуда родом","Пенза"],["Где учился или училась","КГУФКСТ"],["Кем работал или работала","Тренер по художественной гимнастике"]],"parents":[{"id":"pmwuo3n9hdrm19078c","role":"mother"},{"id":"pmwuo3o5sziiqk9nlw","role":"father"}],"siblings":[{"id":"pmwuo2vcvdsuvveb5u","role":"brother"}]},{"id":"pmwuo2kuun3ouxzys2","name":"Балясников Сергей Алексеевич","photo":true,"caption":"","years":"","maiden":"","facts":[["День рождения","23 января 1967"],["Откуда родом","Алатырь"],["Где учился или училась","ПАИ им. Хрулева"],["Кем работал или работала","Начальник отдела по труду и зарплате ИК-7"]],"parents":[{"id":"pmwuo3fmpwotzxv6e4","role":"mother"},{"id":"pmwuo3gq22smo7hlak","role":"father"}],"siblings":[{"id":"pmwuo33qiab3v0mwd4","role":"brother"}]},{"id":"pmwuo2pcnpvikjqyt5","name":"Светлана","photo":false,"caption":"","years":"","maiden":"","facts":[],"parents":[],"siblings":[]},{"id":"pmwuo2vcvdsuvveb5u","name":"Дишкант Игорь Зиновьевич","photo":false,"caption":"","years":"","maiden":"","facts":[["День рождения","31 июля 1968"],["Откуда родом","Тернополь"]],"parents":[],"siblings":[]},{"id":"pmwuo33qiab3v0mwd4","name":"Макаров Александр Юрьевич","photo":false,"caption":"","years":"","maiden":"","facts":[["День рождения","21 июля 1976"],["Откуда родом","Алатырь"]],"parents":[],"siblings":[]},{"id":"pmwuo3fmpwotzxv6e4","name":"Балясникова Тамара Николаевна","photo":true,"caption":"","years":"29 июля 1986","maiden":"Потапова","facts":[["День рождения","23 сентября 1941"],["Дата смерти","29 июля 1986"],["Девичья фамилия","Потапова"],["Откуда родом","Нижний Тагил"],["Кем работал или работала","Регулировщица завода «Электроприбор» (Алатырь)"]],"parents":[{"id":"pmx22wyj36g4oqlbj9","role":"father"},{"id":"pmx236csehilobu3ti","role":"mother"}],"siblings":[]},{"id":"pmwuo3gq22smo7hlak","name":"Балясников Алексей Михайлович","photo":true,"caption":"","years":"7 декабря 1997","maiden":"","facts":[["День рождения","17 октября 1937"],["Дата смерти","7 декабря 1997"],["Откуда родом","п. Юность, Алатырский район"],["Где учился или училась","Лесной техникум (Алатырь), Московский энергетический институт (заочно)"],["Кем работал или работала","Начальник цеха «Электроприбора» (Алатырь). Нестандартное оборудование на АвтоВАЗе (Тольятти). Начальник конструкторского бюро завода климатических машин (Краматорск)."]],"parents":[],"siblings":[]},{"id":"pmwuo3n9hdrm19078c","name":"Дишкант Инна Анатольевна","photo":true,"caption":"","years":"","maiden":"Беденина","facts":[["День рождения","2 августа 1940"],["Девичья фамилия","Беденина"],["Откуда родом","Алма-Ата"],["Где учился или училась","СамГМУ"],["Кем работал или работала","Врач-педиатр, врач-нарколог"]],"parents":[{"id":"pmwuzjt6rztl35k1q0","role":"mother"},{"id":"pmwuzkmml1lkxqtvfq","role":"father"}],"siblings":[{"id":"pmwuobbtm2db52nrk6","role":"brother"}]},{"id":"pmwuo3o5sziiqk9nlw","name":"Дишкант Зиновий Григорьевич","photo":true,"caption":"","years":"27 сентября 1989","maiden":"","facts":[["День рождения","8 апреля 1940"],["Дата смерти","27 сентября 1989"]],"parents":[],"siblings":[]},{"id":"pmwuo3tzqlsrzrftwp","name":"Горбачева Татьяна Никитична","photo":true,"caption":"","years":"","maiden":"","facts":[["День рождения","26 ноября 1925"],["Кем работал или работала","Была в числе тех, кто работал над ракетой Гагарина"]],"parents":[{"id":"pmx1y9t7u6r0uwap23","role":"mother"},{"id":"pmx1yi5jun5wobx79a","role":"father"}],"siblings":[{"id":"pmx1yhh85qfocgbu4z","role":"sister"},{"id":"pmx1yhhlkka593dncl","role":"sister"}]},{"id":"pmwuo3uss26dvekboz","name":"Горбачев Александр Михайлович","photo":true,"caption":"","years":"","maiden":"","facts":[["День рождения","25 февраля 1922"],["Где учился или училась","ВГИК"],["Кем работал или работала","Художник «Союзмультфильма». Среди работ — «Как один мужик двух генералов прокормил» (сохранились исходники), «Крокодил Гена».\nhttps://www.animator.ru/db/?p=show_person&pid=1182"]],"parents":[],"siblings":[]},{"id":"pmwuo3yypmj5omyvaf","name":"Пьянков Павел","photo":false,"caption":"","years":"","maiden":"","facts":[],"parents":[],"siblings":[]},{"id":"pmwuo7fiu7ne7ies63","name":"Балясников Михаил Сергеевич","photo":true,"caption":"","years":"","maiden":"","facts":[["День рождения","31 марта 1993"],["Откуда родом","Пенза"],["Где учился или училась","РГУФКСМиТ (ГЦОЛИФК)"]],"parents":[],"siblings":[]},{"id":"pmwuo7ukej6yuv8h4l","name":"Егорин Сергей Олегович","photo":false,"caption":"","years":"","maiden":"","facts":[["День рождения","27 марта 1979"],["Откуда родом","Москва"]],"parents":[],"siblings":[]},{"id":"pmwuobbtm2db52nrk6","name":"Беденин Борис Анатольевич","photo":true,"caption":"","years":"","maiden":"","facts":[["День рождения","9 июля 1950"]],"parents":[],"siblings":[]},{"id":"pmwuzjt6rztl35k1q0","name":"Беденина Нина Павловна","photo":true,"caption":"","years":"","maiden":"Мартынова","facts":[["День рождения","26 января 1916"],["Девичья фамилия","Мартынова"]],"parents":[{"id":"pmx0ofa9oz0pqlyv6j","role":"mother"}],"siblings":[{"id":"pmx0oj2ltctuaou8d3","role":"brother"},{"id":"pmx0oj9ajfvgiy10h3","role":"brother"},{"id":"pmx0ojbuf2gntf3s3n","role":"brother"}]},{"id":"pmwuzkmml1lkxqtvfq","name":"Беденин Анатолий Михайлович","photo":true,"caption":"","years":"","maiden":"","facts":[["Откуда родом","Алма-Ата"]],"parents":[],"siblings":[]},{"id":"pmx0ofa9oz0pqlyv6j","name":"Мартынова Клавдия Ивановна","photo":true,"caption":"","years":"11 февраля 1978","maiden":"","facts":[["День рождения","18 ноября 1897"],["Дата смерти","11 февраля 1978"],["Кем работал или работала","Учитель начальных классов в женской гимназии"]],"parents":[],"siblings":[]},{"id":"pmx0oj2ltctuaou8d3","name":"Мартынов Борис Павлович","photo":true,"caption":"","years":"","maiden":"","facts":[],"parents":[],"siblings":[]},{"id":"pmx0oj9ajfvgiy10h3","name":"Мартынов Анатолий Павлович","photo":false,"caption":"","years":"","maiden":"","facts":[["Кем работал или работала","Водитель первого пензенского троллейбуса"]],"parents":[],"siblings":[]},{"id":"pmx0ojbuf2gntf3s3n","name":"Мартынов Евгений Павлович","photo":true,"caption":"","years":"","maiden":"","facts":[["Откуда родом","Нижний Ломов"]],"parents":[],"siblings":[]},{"id":"pmx1y9t7u6r0uwap23","name":"Горбачева Маруся","photo":true,"caption":"","years":"","maiden":"","facts":[],"parents":[{"id":"pmx1yd716qh7ix44v2","role":"mother"}],"siblings":[]},{"id":"pmx1yd716qh7ix44v2","name":"Александра","photo":true,"caption":"","years":"","maiden":"","facts":[],"parents":[],"siblings":[]},{"id":"pmx1yhh85qfocgbu4z","name":"Ира","photo":true,"caption":"","years":"","maiden":"","facts":[],"parents":[],"siblings":[]},{"id":"pmx1yhhlkka593dncl","name":"Люда","photo":true,"caption":"","years":"","maiden":"","facts":[],"parents":[],"siblings":[]},{"id":"pmx1yi5jun5wobx79a","name":"Горбачев Никита","photo":true,"caption":"","years":"","maiden":"","facts":[],"parents":[],"siblings":[]},{"id":"pmx22wyj36g4oqlbj9","name":"Потапов Николай Иванович","photo":true,"caption":"","years":"","maiden":"","facts":[["Кем работал или работала","Первый сварщик в Алатыре"]],"parents":[],"siblings":[]},{"id":"pmx236csehilobu3ti","name":"Ерилина Любовь Васильевна","photo":true,"caption":"","years":"","maiden":"","facts":[["Кем работал или работала","Алатырский паровозоремонтный завод"]],"parents":[],"siblings":[]}],"photoBundle":"./family-photos.js?v=aa46da57c8a60c1f","originalPhotoBundle":"./family-originals.js?v=7a900bc7c5e84bac"}</script>
 <script>(function startAlbum(caption, indexTree) {
   const data = JSON.parse(document.getElementById("family-data").textContent);
   const { root, catalog, generations, nearest } = indexTree(data);
@@ -302,21 +332,27 @@ details[open] > summary .disclosure { transform: rotate(45deg); margin-top: -7px
     return element;
   }
 
-  const photosReady = data.photoBundle ? new Promise((resolve) => {
-    const script = make("script");
-    script.async = true;
-    script.addEventListener("load", () => {
-      resolve(new Map(window.familyAlbumPhotos ?? []));
-      delete window.familyAlbumPhotos;
-      script.remove();
-    }, { once: true });
-    script.addEventListener("error", () => {
-      resolve(new Map());
-      script.remove();
-    }, { once: true });
-    script.src = data.photoBundle;
-    document.head.append(script);
-  }) : Promise.resolve(new Map(data.people.filter((person) => person.photo).map((person) => [person.id, person.photo])));
+  function loadPhotoBundle(url, key) {
+    return new Promise((resolve) => {
+      const script = make("script");
+      script.async = true;
+      script.addEventListener("load", () => {
+        resolve(new Map(window[key] ?? []));
+        delete window[key];
+        script.remove();
+      }, { once: true });
+      script.addEventListener("error", () => {
+        resolve(new Map());
+        script.remove();
+      }, { once: true });
+      script.src = url;
+      document.head.append(script);
+    });
+  }
+
+  const photosReady = data.photoBundle
+    ? loadPhotoBundle(data.photoBundle, "familyAlbumPhotos")
+    : Promise.resolve(new Map(data.people.filter((person) => person.photo).map((person) => [person.id, person.photo])));
 
   function describeCount(number, words) {
     const category = new Intl.PluralRules("ru").select(number);
@@ -335,7 +371,7 @@ details[open] > summary .disclosure { transform: rotate(45deg); margin-top: -7px
     return status;
   }
 
-  function personImage(person, options, status) {
+  function personImage(person, options, status, sources = photosReady) {
     const image = make("img");
     image.alt = options.alt ?? "";
     image.width = options.width ?? 96;
@@ -358,7 +394,7 @@ details[open] > summary .disclosure { transform: rotate(45deg); margin-top: -7px
       }
     }
     image.addEventListener("error", unavailable, { once: true });
-    photosReady.then((photos) => {
+    sources.then((photos) => {
       if (!image.isConnected) return;
       const source = photos.get(person.id);
       if (source) image.src = source;
@@ -505,6 +541,10 @@ details[open] > summary .disclosure { transform: rotate(45deg); margin-top: -7px
 
   const dialog = document.querySelector(".profile-dialog");
   const profile = document.querySelector(".profile-body");
+  const originalDialog = document.querySelector(".original-dialog");
+  const originalTitle = document.getElementById("original-name");
+  const originalBody = document.querySelector(".original-body");
+  let originalsReady;
   const backButton = document.getElementById("profile-back");
   const forwardButton = document.getElementById("profile-forward");
   const trailKey = "family-album-history:" + window.location.pathname;
@@ -515,7 +555,6 @@ details[open] > summary .disclosure { transform: rotate(45deg); margin-top: -7px
     // The current navigation trail also works when tab storage is disabled.
   }
   let renderedProfile = null;
-  let backdropPress = false;
 
   function rememberEnd(trail, index) {
     trails.delete(trail);
@@ -568,11 +607,13 @@ details[open] > summary .disclosure { transform: rotate(45deg); margin-top: -7px
       writeRoute(null, hash ?? route.origin);
       rememberEnd(route.trail, route.index);
     }
+    if (originalDialog.open) originalDialog.close();
     if (dialog.open) dialog.close();
   }
 
   function syncRoute() {
     const route = currentRoute();
+    if (originalDialog.open && route?.id !== renderedProfile) originalDialog.close();
     if (!route) {
       renderedProfile = null;
       if (dialog.open) dialog.close();
@@ -589,27 +630,51 @@ details[open] > summary .disclosure { transform: rotate(45deg); margin-top: -7px
     if (previouslyFocused === forwardButton && forwardButton.disabled && !backButton.disabled) backButton.focus();
   }
 
-  function clickedBackdrop(event) {
-    if (event.target !== dialog) return false;
-    const bounds = dialog.getBoundingClientRect();
-    return event.clientX < bounds.left || event.clientX > bounds.right
-      || event.clientY < bounds.top || event.clientY > bounds.bottom;
+  function closeOnBackdrop(modal) {
+    let backdropPress = false;
+    function clickedBackdrop(event) {
+      if (event.target !== modal) return false;
+      const bounds = modal.getBoundingClientRect();
+      return event.clientX < bounds.left || event.clientX > bounds.right
+        || event.clientY < bounds.top || event.clientY > bounds.bottom;
+    }
+    modal.addEventListener("pointerdown", (event) => {
+      backdropPress = event.button === 0 && clickedBackdrop(event);
+    });
+    modal.addEventListener("click", (event) => {
+      if (backdropPress && clickedBackdrop(event)) modal.close();
+      backdropPress = false;
+    });
+    modal.addEventListener("close", () => { backdropPress = false; });
   }
 
-  dialog.addEventListener("pointerdown", (event) => {
-    backdropPress = event.button === 0 && clickedBackdrop(event);
-  });
-  dialog.addEventListener("click", (event) => {
-    if (backdropPress && clickedBackdrop(event)) dialog.close();
-    backdropPress = false;
+  closeOnBackdrop(dialog);
+  closeOnBackdrop(originalDialog);
+  originalDialog.addEventListener("close", () => {
+    if (!originalDialog.open) originalBody.replaceChildren();
   });
   dialog.addEventListener("close", () => {
-    backdropPress = false;
     if (!dialog.open) leaveProfile();
   });
   backButton.addEventListener("click", () => history.back());
   forwardButton.addEventListener("click", () => history.forward());
   window.addEventListener("popstate", syncRoute);
+
+  function openOriginal(id) {
+    const person = catalog.get(id)?.person;
+    if (!person?.photo) return;
+    if (!originalsReady) {
+      originalsReady = data.originalPhotoBundle
+        ? loadPhotoBundle(data.originalPhotoBundle, "familyAlbumOriginals")
+        : photosReady;
+      originalsReady.then((photos) => { if (!photos.size) originalsReady = null; });
+    }
+    originalTitle.textContent = person.name;
+    const status = loadingStatus();
+    originalBody.replaceChildren(status, personImage(person, { alt: person.name, eager: true }, status, originalsReady));
+    originalDialog.scrollTop = 0;
+    if (!originalDialog.open) originalDialog.showModal();
+  }
 
   function renderProfile(id, keepControlFocus) {
     const node = catalog.get(id);
@@ -626,7 +691,10 @@ details[open] > summary .disclosure { transform: rotate(45deg); margin-top: -7px
     if (person.photo) {
       const figure = make("figure");
       const status = loadingStatus();
-      figure.append(status, personImage(person, { alt: person.name, width: 380, height: 300 }, status));
+      const open = action("", "photo-open", "original", person.id);
+      open.setAttribute("aria-haspopup", "dialog");
+      open.append(personImage(person, { alt: "", width: 380, height: 300 }, status), make("span", "", "Открыть оригинал"));
+      figure.append(status, open);
       if (person.caption) figure.append(make("figcaption", "", person.caption));
       columns.classList.toggle("has-photo", person.facts.length > 0);
       columns.append(figure);
@@ -673,6 +741,7 @@ details[open] > summary .disclosure { transform: rotate(45deg); margin-top: -7px
     const button = event.target.closest("button");
     if (!button) return;
     if (button.dataset.profile) visitProfile(button.dataset.profile);
+    else if (button.dataset.original) openOriginal(button.dataset.original);
     else if (button.dataset.locate) locate(button.dataset.locate);
     else if (button.dataset.fold) {
       for (const { details, defaultOpen } of collapsible) {
@@ -685,6 +754,8 @@ details[open] > summary .disclosure { transform: rotate(45deg); margin-top: -7px
   const canvas = document.querySelector(".fan-base");
   const outlineCanvas = document.querySelector(".fan-outline");
   const fanViewport = canvas.closest(".fan-wrap");
+  const fanStage = fanViewport.closest(".fan-stage");
+  const fanSurface = canvas.parentElement;
   canvas.classList.toggle("has-siblings", root.siblings.length > 0);
   const context = canvas.getContext("2d");
   const outlineContext = outlineCanvas.getContext("2d");
@@ -698,12 +769,13 @@ details[open] > summary .disclosure { transform: rotate(45deg); margin-top: -7px
   filters.hidden = firstParents.length === 0;
   const fanStatus = document.querySelector(".fan-status");
   const fanLoading = document.getElementById("fan-loading");
-  const guideText = "Нажмите на сектор, чтобы открыть карточку.";
+  let idleStatus = "";
   let mode = "all";
   let active = null;
   let sectors = [];
   let size;
   let viewportWidth;
+  let fanReady = false;
   const fanImages = new Map();
   const fanShapes = new Map();
   const palette = [
@@ -749,6 +821,8 @@ details[open] > summary .disclosure { transform: rotate(45deg); margin-top: -7px
     const outer = Math.min(widthRadius, height - 12 - lowerRoom);
     const centerRadius = Math.min(68, outer * .24);
     size = { x: width / 2, y: height - 7 - lowerRoom, width, height, ratio, outer, centerRadius, step: (outer - centerRadius) / Math.max(1, generations - 1) };
+    fanSurface.style.setProperty("--fan-center-y", `${size.y}px`);
+    fanSurface.style.setProperty("--fan-reveal-radius", `${outer + 4}px`);
     paintFan();
   }
 
@@ -846,7 +920,7 @@ details[open] > summary .disclosure { transform: rotate(45deg); margin-top: -7px
   }
 
   function paintOutline() {
-    if (!size) return;
+    if (!size || !fanReady) return;
     outlineContext.clearRect(0, 0, size.width, size.height);
     const shape = fanShapes.get(active);
     if (shape) {
@@ -858,7 +932,7 @@ details[open] > summary .disclosure { transform: rotate(45deg); margin-top: -7px
   }
 
   function paintFan() {
-    if (!size) return;
+    if (!size || !fanReady) return;
     const { width, height, centerRadius, step } = size;
     fanShapes.clear();
     function paintPerson(node, inner, outer, from, to, fill, lower = false) {
@@ -892,35 +966,33 @@ details[open] > summary .disclosure { transform: rotate(45deg); margin-top: -7px
 
   async function loadFanPhotos() {
     const nodes = [...catalog.values()].filter((node) => (!node.family || node.family === root) && node.person.photo);
-    if (!nodes.length) {
-      fanLoading.hidden = true;
-      return;
+    if (nodes.length) {
+      const photos = await photosReady;
+      await Promise.all(nodes.map(async ({ person }) => {
+        const source = photos.get(person.id);
+        if (!source) return;
+        const image = new Image();
+        image.src = source;
+        try {
+          await image.decode();
+          fanImages.set(person.id, image);
+        } catch {
+          // The sector can still display the name and open its card.
+        }
+      }));
+      if (!fanImages.size) idleStatus = "Фотографии недоступны";
     }
-    fanLoading.textContent = "Загружаем фотографии для круга…";
-    const photos = await photosReady;
-    await Promise.all(nodes.map(async ({ person }) => {
-      const source = photos.get(person.id);
-      if (!source) return;
-      const image = new Image();
-      image.src = source;
-      try {
-        await image.decode();
-        fanImages.set(person.id, image);
-      } catch {
-        // The sector can still display the name and open its card.
-      }
-    }));
-    if (fanImages.size) {
-      paintFan();
-      fanLoading.hidden = true;
-    } else {
-      fanLoading.classList.add("is-error");
-      fanLoading.textContent = "Фотографии для круга недоступны";
-    }
+    fanReady = true;
+    fanStatus.textContent = idleStatus;
+    paintFan();
+    fanSurface.classList.add("is-revealed");
+    fanStage.classList.remove("is-loading");
+    fanViewport.removeAttribute("aria-busy");
+    fanLoading.setAttribute("aria-hidden", "true");
   }
 
   function fanTarget(event) {
-    if (!size) return null;
+    if (!size || !fanReady) return null;
     const box = canvas.getBoundingClientRect();
     const dx = event.clientX - box.left - size.x;
     const dy = event.clientY - box.top - size.y;
@@ -941,7 +1013,7 @@ details[open] > summary .disclosure { transform: rotate(45deg); margin-top: -7px
     for (const button of filters.querySelectorAll("button")) button.setAttribute("aria-pressed", String(button.dataset.fanSide === mode));
     active = null;
     sectors = layoutSectors();
-    fanStatus.textContent = guideText;
+    fanStatus.textContent = idleStatus;
     paintFan();
   }
 
@@ -955,12 +1027,12 @@ details[open] > summary .disclosure { transform: rotate(45deg); margin-top: -7px
     if (id === active) return;
     active = id;
     canvas.style.cursor = id ? "pointer" : "default";
-    fanStatus.textContent = node ? [node.person.name, node.family === root ? caption(node) : ""].filter(Boolean).join(" · ") : guideText;
+    fanStatus.textContent = node ? node.person.name : idleStatus;
     paintOutline();
   });
   canvas.addEventListener("pointerleave", () => {
     active = null;
-    fanStatus.textContent = guideText;
+    fanStatus.textContent = idleStatus;
     paintOutline();
   });
   canvas.addEventListener("click", (event) => {
